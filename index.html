@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow Mahasiswa — Prototipe Aplikasi Manajemen Tugas Kuliah</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    /* Custom scrollbar for mobile frame */
+    .app-scroll::-webkit-scrollbar { width: 4px; }
+    .app-scroll::-webkit-scrollbar-track { background: transparent; }
+    .app-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col items-center justify-center p-0 sm:p-4 transition-colors duration-200" id="outerBody">
+
+  <!-- Prototype Frame Container -->
+  <div id="appShell" class="w-full max-w-[420px] h-screen sm:h-[820px] sm:max-h-[92vh] bg-white sm:rounded-[32px] sm:shadow-2xl sm:border-[6px] sm:border-slate-800 flex flex-col overflow-hidden relative transition-colors duration-200">
+
+    <!-- Top Status / App Header -->
+    <header id="appHeader" class="px-5 pt-4 pb-3 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white transition-colors duration-200">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-rose-500 text-white font-bold flex items-center justify-center text-sm shadow-sm">
+          NP
+        </div>
+        <div>
+          <p id="headerSubtitle" class="text-[11px] font-medium text-slate-500 leading-none">Semester 5 &bull; Semarang</p>
+          <h1 id="headerTitle" class="text-base font-bold text-slate-900 leading-tight mt-0.5">Halo, Nadira Putri</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btnCalendarView" type="button" title="Kalender &amp; Pengingat" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors relative">
+          <i data-lucide="calendar-days" class="w-5 h-5"></i>
+          <span id="reminderDot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
+        </button>
+        <button id="btnThemeToggle" type="button" title="Ubah Tema Terang/Gelap" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors">
+          <i data-lucide="moon" class="w-5 h-5" id="themeIcon"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main id="mainContent" class="flex-1 overflow-y-auto app-scroll px-5 py-4 space-y-4 pb-24">
+      <!-- Dynamic Views Injected Here -->
+    </main>
+
+    <!-- Floating Action Button (Tambah Tugas) -->
+    <button id="fabAddTask" type="button" class="absolute bottom-20 right-5 w-13 h-13 px-4 py-3 rounded-2xl bg-rose-500 hover:bg-rose-600 active:scale-95 text-white font-semibold text-sm shadow-lg shadow-rose-500/30 flex items-center gap-2 transition-all z-20">
+      <i data-lucide="plus" class="w-5 h-5"></i>
+      <span>Tugas</span>
+    </button>
+
+    <!-- Bottom Navigation (4 Menu Utama sesuai Laporan) -->
+    <nav id="bottomNav" class="shrink-0 bg-white border-t border-slate-200 px-2 py-2 grid grid-cols-4 gap-1 z-20 transition-colors duration-200">
+      <button type="button" data-tab="beranda" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-rose-600 font-semibold text-[11px] gap-1 transition-colors">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span>Beranda</span>
+      </button>
+      <button type="button" data-tab="matkul" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium text-[11px] gap-1 transition-colors">
+        <i data-lucide="book-open" class="w-5 h-5"></i>
+        <span>Mata Kuliah</span>
+      </button>
+      <button type="button" data-tab="status" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium text-[11px] gap-1 transition-colors">
+        <i data-lucide="check-square" class="w-5 h-5"></i>
+        <span>Status</span>
+      </button>
+      <button type="button" data-tab="pengaturan" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium text-[11px] gap-1 transition-colors">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span>Pengaturan</span>
+      </button>
+    </nav>
+
+    <!-- Modal: Tambah / Edit Tugas -->
+    <div id="taskModal" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[2px] z-30 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div id="taskModalCard" class="w-full bg-white rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl max-h-[88vh] overflow-y-auto space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 id="taskModalTitle" class="text-base font-bold text-slate-900">Tambah Tugas Baru</h2>
+          <button type="button" id="closeTaskModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form id="taskForm" class="space-y-3" novalidate>
+          <input type="hidden" id="taskIdInput">
+          <div>
+            <label for="taskTitleInput" class="block text-xs font-semibold text-slate-700 mb-1">Judul Tugas <span class="text-rose-500">*</span></label>
+            <input id="taskTitleInput" type="text" placeholder="Contoh: Laporan Analisis User Persona" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+          </div>
+
+          <div>
+            <label for="taskCourseInput" class="block text-xs font-semibold text-slate-700 mb-1">Mata Kuliah <span class="text-rose-500">*</span></label>
+            <select id="taskCourseInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white"></select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="taskDateInput" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Deadline <span class="text-rose-500">*</span></label>
+              <input id="taskDateInput" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+            </div>
+            <div>
+              <label for="taskTimeInput" class="block text-xs font-semibold text-slate-700 mb-1">Jam Deadline</label>
+              <input id="taskTimeInput" type="time" value="23:59" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="taskUrgencyInput" class="block text-xs font-semibold text-slate-700 mb-1">Tingkat Urgensi</label>
+              <select id="taskUrgencyInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white">
+                <option value="high">Tinggi (Mendesak)</option>
+                <option value="medium" selected>Sedang</option>
+                <option value="low">Rendah</option>
+              </select>
+            </div>
+            <div>
+              <label for="taskReminderInput" class="block text-xs font-semibold text-slate-700 mb-1">Pengingat Otomatis</label>
+              <select id="taskReminderInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white">
+                <option value="H-3">H-3 Sebelum Deadline</option>
+                <option value="H-1" selected>H-1 Sebelum Deadline</option>
+                <option value="3J">3 Jam Sebelum</option>
+                <option value="none">Tanpa Pengingat</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="taskDescInput" class="block text-xs font-semibold text-slate-700 mb-1">Catatan / Tautan Grup Kelas</label>
+            <textarea id="taskDescInput" rows="2" placeholder="Instruksi tugas atau link pengumpulan..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+          </div>
+
+          <p id="taskFormError" class="hidden text-xs font-medium text-rose-600 bg-rose-50 px-3 py-2 rounded-lg"></p>
+
+          <div class="flex gap-2 pt-1">
+            <button type="button" id="cancelTaskBtn" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">Batal</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-semibold shadow-sm">Simpan Tugas</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Tambah Mata Kuliah -->
+    <div id="courseModal" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[2px] z-30 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div id="courseModalCard" class="w-full bg-white rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900">Tambah Mata Kuliah</h2>
+          <button type="button" id="closeCourseModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <form id="courseForm" class="space-y-3" novalidate>
+          <div>
+            <label for="courseNameInput" class="block text-xs font-semibold text-slate-700 mb-1">Nama Mata Kuliah <span class="text-rose-500">*</span></label>
+            <input id="courseNameInput" type="text" placeholder="Contoh: Pemrograman Web Lanjut" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="courseCodeInput" class="block text-xs font-semibold text-slate-700 mb-1">Kode Singkat</label>
+              <input id="courseCodeInput" type="text" placeholder="Contoh: PWL" maxlength="8" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+            </div>
+            <div>
+              <label for="courseColorInput" class="block text-xs font-semibold text-slate-700 mb-1">Warna Label</label>
+              <select id="courseColorInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="rose">Merah Muda</option>
+                <option value="indigo">Indigo</option>
+                <option value="emerald">Hijau</option>
+                <option value="amber">Kuning</option>
+                <option value="sky">Biru Langit</option>
+              </select>
+            </div>
+          </div>
+          <p id="courseFormError" class="hidden text-xs font-medium text-rose-600 bg-rose-50 px-3 py-2 rounded-lg"></p>
+          <div class="flex gap-2 pt-1">
+            <button type="button" id="cancelCourseBtn" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600">Batal</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-semibold">Simpan Matkul</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Konfirmasi Reset Data (Pengganti confirm()) -->
+    <div id="resetModal" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[2px] z-40 flex items-center justify-center p-4">
+      <div id="resetModalCard" class="w-full max-w-[340px] bg-white rounded-2xl p-5 shadow-2xl space-y-3">
+        <h3 class="text-base font-bold text-slate-900">Reset Data Simulasi?</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">Semua tugas dan mata kuliah yang Anda ubah akan dikembalikan ke data awal simulasi Nadira Putri.</p>
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="cancelResetBtn" class="flex-1 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">Batal</button>
+          <button type="button" id="confirmResetBtn" class="flex-1 py-2 rounded-xl bg-rose-500 text-white text-xs font-semibold">Ya, Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden absolute top-16 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 whitespace-nowrap transition-opacity"></div>
+
+  </div>
+
+  <script>
+    (function() {
+      const STORAGE_KEY = 'taskflow_nadira_sim_v1';
+
+      function addDaysISO(days) {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        return d.toISOString().split('T')[0];
+      }
+
+      const DEFAULT_STATE = {
+        profile: {
+          name: 'Nadira Putri',
+          prodi: 'Teknik Informatika',
+          semester: 'Semester 5',
+          location: 'Semarang, Indonesia',
+          defaultReminder: 'H-1'
+        },
+        darkMode: false,
+        activeTab: 'beranda',
+        selectedCourseFilter: 'all',
+        statusFilter: 'all',
+        searchQuery: '',
+        courses: [
+          { id: 'c1', name: 'Interaksi Manusia & Komputer', code: 'IMK', color: 'rose' },
+          { id: 'c2', name: 'Basis Data Lanjut', code: 'BDL', color: 'indigo' },
+          { id: 'c3', name: 'Rekayasa Perangkat Lunak', code: 'RPL', color: 'emerald' },
+          { id: 'c4', name: 'Jaringan Komputer', code: 'JARKOM', color: 'amber' }
+        ],
+        tasks: [
+          {
+            id: 't1',
+            courseId: 'c1',
+            title: 'Laporan Analisis User Persona',
+            desc: 'Buat laporan PDF & prototipe UI aplikasi manajemen tugas.',
+            date: addDaysISO(0),
+            time: '23:59',
+            urgency: 'high',
+            reminder: '3J',
+            status: 'doing'
+          },
+          {
+            id: 't2',
+            courseId: 'c2',
+            title: 'Normalisasi Skema & Query Indexing',
+            desc: 'Kumpulkan file SQL via LMS sebelum jam kuliah.',
+            date: addDaysISO(1),
+            time: '17:00',
+            urgency: 'high',
+            reminder: 'H-1',
+            status: 'todo'
+          },
+          {
+            id: 't3',
+            courseId: 'c3',
+            title: 'Diagram Use Case & Sequence',
+            desc: 'Revisi dokumen SRS kelompok bab 3.',
+            date: addDaysISO(3),
+            time: '20:00',
+            urgency: 'medium',
+            reminder: 'H-3',
+            status: 'todo'
+          },
+          {
+            id: 't4',
+            courseId: 'c4',
+            title: 'Simulasi Subnetting Cisco Packet Tracer',
+            desc: 'Upload file .pkt ke Google Classroom.',
+            date: addDaysISO(5),
+            time: '23:59',
+            urgency: 'low',
+            reminder: 'H-1',
+            status: 'todo'
+          },
+          {
+            id: 't5',
+            courseId: 'c1',
+            title: 'Observasi Usability Aplikasi Kampus',
+            desc: 'Sudah dipresentasikan di kelas.',
+            date: addDaysISO(-2),
+            time: '10:00',
+            urgency: 'medium',
+            reminder: 'H-1',
+            status: 'done'
+          }
+        ]
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return Object.assign({}, DEFAULT_STATE, parsed);
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      let state = loadState();
+
+      const COLOR_MAP = {
+        rose: { bg: 'bg-rose-100', text: 'text-rose-700', dot: 'bg-rose-500', border: 'border-rose-200' },
+        indigo: { bg: 'bg-indigo-100', text: 'text-indigo-700', dot: 'bg-indigo-500', border: 'border-indigo-200' },
+        emerald: { bg: 'bg-emerald-100', text: 'text-emerald-700', dot: 'bg-emerald-500', border: 'border-emerald-200' },
+        amber: { bg: 'bg-amber-100', text: 'text-amber-700', dot: 'bg-amber-500', border: 'border-amber-200' },
+        sky: { bg: 'bg-sky-100', text: 'text-sky-700', dot: 'bg-sky-500', border: 'border-sky-200' }
+      };
+
+      const URGENCY_META = {
+        high: { label: 'Urgensi Tinggi', cls: 'bg-rose-100 text-rose-700', weight: 3 },
+        medium: { label: 'Sedang', cls: 'bg-amber-100 text-amber-700', weight: 2 },
+        low: { label: 'Rendah', cls: 'bg-emerald-100 text-emerald-700', weight: 1 }
+      };
+
+      const STATUS_META = {
+        todo: { label: 'Belum Dikerjakan', cls: 'bg-slate-100 text-slate-700', next: 'doing', nextLabel: 'Mulai' },
+        doing: { label: 'Sedang Dikerjakan', cls: 'bg-sky-100 text-sky-700', next: 'done', nextLabel: 'Selesai' },
+        done: { label: 'Selesai', cls: 'bg-emerald-100 text-emerald-700', next: 'todo', nextLabel: 'Ulang' }
+      };
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      function getCountdownText(dateStr, timeStr) {
+        const target = new Date(`${dateStr}T${timeStr || '23:59'}:00`);
+        const now = new Date();
+        const diffMs = target - now;
+        const diffHours = Math.round(diffMs / (1000 * 60 * 60));
+        if (diffHours < 0) return { text: 'Terlewat', urgent: true };
+        if (diffHours <= 24) return { text: `${Math.max(1, diffHours)} jam lagi`, urgent: true };
+        const diffDays = Math.ceil(diffHours / 24);
+        return { text: `${diffDays} hari lagi`, urgent: diffDays <= 1 };
+      }
+
+      function getCourse(courseId) {
+        return state.courses.find(c => c.id === courseId) || { name: 'Umum', code: 'UMUM', color: 'sky' };
+      }
+
+      function sortedActiveTasks() {
+        return state.tasks
+          .filter(t => t.status !== 'done')
+          .sort((a, b) => {
+            const da = new Date(`${a.date}T${a.time}`);
+            const db = new Date(`${b.date}T${b.time}`);
+            if (URGENCY_META[b.urgency].weight !== URGENCY_META[a.urgency].weight) {
+              return URGENCY_META[b.urgency].weight - URGENCY_META[a.urgency].weight;
+            }
+            return da - db;
+          });
+      }
+
+      function applyTheme() {
+        const shell = document.getElementById('appShell');
+        const header = document.getElementById('appHeader');
+        const nav = document.getElementById('bottomNav');
+        const outer = document.getElementById('outerBody');
+        const icon = document.getElementById('themeIcon');
+        const dark = state.darkMode;
+
+        if (dark) {
+          outer.classList.replace('bg-slate-100', 'bg-slate-950');
+          shell.classList.replace('bg-white', 'bg-slate-900');
+          shell.classList.add('text-slate-100');
+          header.classList.replace('bg-white', 'bg-slate-900');
+          header.classList.replace('border-slate-100', 'border-slate-800');
+          document.getElementById('headerTitle').classList.replace('text-slate-900', 'text-white');
+          nav.classList.replace('bg-white', 'bg-slate-900');
+          nav.classList.replace('border-slate-200', 'border-slate-800');
+          icon.setAttribute('data-lucide', 'sun');
+        } else {
+          outer.classList.replace('bg-slate-950', 'bg-slate-100');
+          shell.classList.replace('bg-slate-900', 'bg-white');
+          shell.classList.remove('text-slate-100');
+          header.classList.replace('bg-slate-900', 'bg-white');
+          header.classList.replace('border-slate-800', 'border-slate-100');
+          document.getElementById('headerTitle').classList.replace('text-white', 'text-slate-900');
+          nav.classList.replace('bg-slate-900', 'bg-white');
+          nav.classList.replace('border-slate-800', 'border-slate-200');
+          icon.setAttribute('data-lucide', 'moon');
+        }
+
+        document.getElementById('headerTitle').textContent = `Halo, ${state.profile.name}`;
+        document.getElementById('headerSubtitle').textContent = `${state.profile.semester} \u2022 ${state.profile.location.split(',')[0]}`;
+      }
+
+      function renderTaskCard(task) {
+        const course = getCourse(task.courseId);
+        const cStyle = COLOR_MAP[course.color] || COLOR_MAP.sky;
+        const uMeta = URGENCY_META[task.urgency];
+        const sMeta = STATUS_META[task.status];
+        const cd = getCountdownText(task.date, task.time);
+        const cardBg = state.darkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200';
+        const titleColor = state.darkMode ? 'text-white' : 'text-slate-900';
+        const subColor = state.darkMode ? 'text-slate-400' : 'text-slate-500';
+
+        return `
+          <div class="${cardBg} border rounded-2xl p-3.5 shadow-sm transition-all">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${cStyle.bg} ${cStyle.text}">${course.code}</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold ${uMeta.cls}">${uMeta.label}</span>
+                ${task.status !== 'done' && cd.urgent ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-500 text-white">${cd.text}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="edit-task" data-id="${task.id}" class="p-1 rounded-lg ${subColor} hover:text-rose-500" title="Edit Tugas">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-action="delete-task" data-id="${task.id}" class="p-1 rounded-lg ${subColor} hover:text-rose-500" title="Hapus Tugas">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <h3 class="text-sm font-bold ${titleColor} mt-2 ${task.status === 'done' ? 'line-through opacity-60' : ''}">${task.title}</h3>
+            ${task.desc ? `<p class="text-xs ${subColor} mt-1 line-clamp-2">${task.desc}</p>` : ''}
+
+            <div class="flex items-center justify-between mt-3 pt-2.5 border-t ${state.darkMode ? 'border-slate-700' : 'border-slate-100'}">
+              <div class="flex items-center gap-2 text-[11px] ${subColor}">
+                <span class="inline-flex items-center gap-1">
+                  <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                  ${task.date} ${task.time}
+                </span>
+                ${task.reminder !== 'none' ? `<span class="inline-flex items-center gap-0.5 text-rose-500 font-medium"><i data-lucide="bell" class="w-3 h-3"></i>${task.reminder}</span>` : ''}
+              </div>
+
+              <button type="button" data-action="cycle-status" data-id="${task.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${sMeta.cls} hover:opacity-80 transition-opacity">
+                ${sMeta.label} &rarr;
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderBeranda() {
+        const total = state.tasks.length;
+        const todoCount = state.tasks.filter(t => t.status === 'todo').length;
+        const doingCount = state.tasks.filter(t => t.status === 'doing').length;
+        const doneCount = state.tasks.filter(t => t.status === 'done').length;
+        const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+        const urgentTasks = sortedActiveTasks().filter(t => getCountdownText(t.date, t.time).urgent);
+        const activeList = sortedActiveTasks();
+
+        const cardBg = state.darkMode ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-200';
+        const mutedText = state.darkMode ? 'text-slate-400' : 'text-slate-500';
+
+        let reminderBanner = '';
+        if (urgentTasks.length > 0) {
+          reminderBanner = `
+            <div class="bg-rose-500 text-white rounded-2xl p-3.5 shadow-md shadow-rose-500/20 flex items-start gap-3">
+              <div class="p-2 bg-white/20 rounded-xl shrink-0">
+                <i data-lucide="bell-ring" class="w-5 h-5"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-xs font-bold">Pengingat Otomatis (${urgentTasks.length} Tugas Mendesak)</p>
+                <p class="text-[11px] text-rose-100 mt-0.5 truncate">${urgentTasks[0].title} &bull; ${getCountdownText(urgentTasks[0].date, urgentTasks[0].time).text}</p>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          ${reminderBanner}
+
+          <!-- Progress Ringkasan -->
+          <div class="${cardBg} border rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold ${mutedText}">Progres Tugas Semester Ini</p>
+                <p class="text-lg font-extrabold mt-0.5">${doneCount} dari ${total} Selesai (${pct}%)</p>
+              </div>
+              <button type="button" data-action="go-tab" data-tab="status" class="text-xs font-semibold text-rose-500 hover:underline">Lihat Semua</button>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full bg-rose-500 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+              <div class="${state.darkMode ? 'bg-slate-900' : 'bg-white'} rounded-xl py-2 px-1">
+                <p class="text-base font-bold">${todoCount}</p>
+                <p class="text-[10px] ${mutedText}">Belum</p>
+              </div>
+              <div class="${state.darkMode ? 'bg-slate-900' : 'bg-white'} rounded-xl py-2 px-1">
+                <p class="text-base font-bold text-sky-600">${doingCount}</p>
+                <p class="text-[10px] ${mutedText}">Dikerjakan</p>
+              </div>
+              <div class="${state.darkMode ? 'bg-slate-900' : 'bg-white'} rounded-xl py-2 px-1">
+                <p class="text-base font-bold text-emerald-600">${doneCount}</p>
+                <p class="text-[10px] ${mutedText}">Selesai</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pencarian Cepat -->
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="searchTaskInput" type="text" value="${state.searchQuery}" placeholder="Cari tugas atau catatan..." class="w-full pl-9 pr-3 py-2.5 rounded-xl border ${state.darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200'} text-xs focus:outline-none focus:ring-2 focus:ring-rose-500">
+          </div>
+
+          <!-- Daftar Tugas Terurut Prioritas -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold">Urutan Prioritas Dikerjakan</h2>
+              <span class="text-[11px] ${mutedText}">${activeList.length} tugas aktif</span>
+            </div>
+            ${activeList
+              .filter(t => !state.searchQuery || t.title.toLowerCase().includes(state.searchQuery.toLowerCase()))
+              .map(renderTaskCard).join('') || `<p class="text-xs ${mutedText} text-center py-6">Tidak ada tugas aktif yang cocok.</p>`}
+          </div>
+        `;
+      }
+
+      function renderMatkul() {
+        const mutedText = state.darkMode ? 'text-slate-400' : 'text-slate-500';
+        const filteredTasks = state.selectedCourseFilter === 'all'
+          ? state.tasks
+          : state.tasks.filter(t => t.courseId === state.selectedCourseFilter);
+
+        return `
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold">Mata Kuliah</h2>
+              <p class="text-xs ${mutedText}">Kelompokkan tugas berdasarkan mata kuliah</p>
+            </div>
+            <button type="button" id="btnOpenCourseModal" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100 flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Matkul
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            ${state.courses.map(c => {
+              const cStyle = COLOR_MAP[c.color] || COLOR_MAP.sky;
+              const activeCount = state.tasks.filter(t => t.courseId === c.id && t.status !== 'done').length;
+              const doneCount = state.tasks.filter(t => t.courseId === c.id && t.status === 'done').length;
+              const isSelected = state.selectedCourseFilter === c.id;
+              return `
+                <button type="button" data-action="filter-course" data-id="${c.id}" class="text-left p-3 rounded-2xl border transition-all ${isSelected ? 'border-rose-500 ring-2 ring-rose-500/20' : (state.darkMode ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white')}">
+                  <div class="flex items-center justify-between">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${cStyle.bg} ${cStyle.text}">${c.code}</span>
+                    <span class="w-2.5 h-2.5 rounded-full ${cStyle.dot}"></span>
+                  </div>
+                  <p class="text-xs font-bold mt-2 line-clamp-2">${c.name}</p>
+                  <p class="text-[10px] ${mutedText} mt-1">${activeCount} aktif &bull; ${doneCount} selesai</p>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="space-y-2.5 pt-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold">${state.selectedCourseFilter === 'all' ? 'Semua Tugas Mata Kuliah' : getCourse(state.selectedCourseFilter).name}</h3>
+              ${state.selectedCourseFilter !== 'all' ? `<button type="button" data-action="filter-course" data-id="all" class="text-xs font-semibold text-rose-500">Tampilkan Semua</button>` : ''}
+            </div>
+            ${filteredTasks.map(renderTaskCard).join('') || `<p class="text-xs ${mutedText} text-center py-6">Belum ada tugas pada mata kuliah ini.</p>`}
+          </div>
+        `;
+      }
+
+      function renderStatus() {
+        const mutedText = state.darkMode ? 'text-slate-400' : 'text-slate-500';
+        const tabs = [
+          { id: 'all', label: 'Semua' },
+          { id: 'todo', label: 'Belum' },
+          { id: 'doing', label: 'Dikerjakan' },
+          { id: 'done', label: 'Selesai' }
+        ];
+        const list = state.statusFilter === 'all'
+          ? state.tasks
+          : state.tasks.filter(t => t.status === state.statusFilter);
+
+        return `
+          <div>
+            <h2 class="text-base font-bold">Pelacakan Status Tugas</h2>
+            <p class="text-xs ${mutedText}">Ketuk tombol status pada kartu untuk memperbarui progres</p>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5 p-1 rounded-xl ${state.darkMode ? 'bg-slate-800' : 'bg-slate-100'}">
+            ${tabs.map(tb => `
+              <button type="button" data-action="filter-status" data-status="${tb.id}" class="py-1.5 rounded-lg text-xs font-semibold transition-all ${state.statusFilter === tb.id ? 'bg-white text-rose-600 shadow-sm' : mutedText}">
+                ${tb.label}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="space-y-2.5">
+            ${list.map(renderTaskCard).join('') || `<p class="text-xs ${mutedText} text-center py-6">Tidak ada tugas dengan status ini.</p>`}
+          </div>
+        `;
+      }
+
+      function renderKalender() {
+        const mutedText = state.darkMode ? 'text-slate-400' : 'text-slate-500';
+        const days = [];
+        for (let i = 0; i < 7; i++) {
+          const d = new Date();
+          d.setDate(d.getDate() + i);
+          const iso = d.toISOString().split('T')[0];
+          const dayName = d.toLocaleDateString('id-ID', { weekday: 'short' });
+          const dayNum = d.getDate();
+          const count = state.tasks.filter(t => t.date === iso && t.status !== 'done').length;
+          days.push({ iso, dayName, dayNum, count });
+        }
+
+        const upcoming = sortedActiveTasks();
+
+        return `
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold">Kalender &amp; Pengingat</h2>
+              <p class="text-xs ${mutedText}">Deteksi penumpukan deadline 7 hari ke depan</p>
+            </div>
+            <button type="button" data-action="go-tab" data-tab="beranda" class="text-xs font-semibold text-rose-500">Kembali</button>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1.5">
+            ${days.map((d, idx) => `
+              <div class="p-2 rounded-xl text-center border ${idx === 0 ? 'border-rose-500 bg-rose-50 text-rose-700' : (state.darkMode ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white')}">
+                <p class="text-[10px] font-medium">${d.dayName}</p>
+                <p class="text-sm font-bold mt-0.5">${d.dayNum}</p>
+                <div class="mt-1 h-1.5 flex justify-center gap-0.5">
+                  ${d.count > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>` : ''}
+                  ${d.count > 1 ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="space-y-2.5 pt-2">
+            <h3 class="text-sm font-bold">Jadwal Pengingat Aktif</h3>
+            ${upcoming.map(t => `
+              <div class="flex items-center justify-between p-3 rounded-xl border ${state.darkMode ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'}">
+                <div class="min-w-0 pr-2">
+                  <p class="text-xs font-bold truncate">${t.title}</p>
+                  <p class="text-[11px] ${mutedText}">${getCourse(t.courseId).code} &bull; Deadline ${t.date} ${t.time}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-[10px] font-bold shrink-0">${t.reminder === 'none' ? 'Off' : t.reminder}</span>
+              </div>
+            `).join('') || `<p class="text-xs ${mutedText} text-center py-6">Semua tugas sudah selesai.</p>`}
+          </div>
+        `;
+      }
+
+      function renderPengaturan() {
+        const cardBg = state.darkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200';
+        const mutedText = state.darkMode ? 'text-slate-400' : 'text-slate-500';
+        return `
+          <h2 class="text-base font-bold">Profil &amp; Pengaturan</h2>
+
+          <div class="${cardBg} border rounded-2xl p-4 flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-rose-500 text-white font-bold text-lg flex items-center justify-center shrink-0">NP</div>
+            <div>
+              <p class="text-sm font-bold">${state.profile.name}</p>
+              <p class="text-xs ${mutedText}">${state.profile.prodi} &bull; ${state.profile.semester}</p>
+              <p class="text-[11px] ${mutedText}">${state.profile.location}</p>
+            </div>
+          </div>
+
+          <div class="${cardBg} border rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs font-bold">Mode Gelap (Dark Mode)</p>
+                <p class="text-[11px] ${mutedText}">Nyaman digunakan saat belajar malam</p>
+              </div>
+              <button type="button" id="btnToggleDarkSetting" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${state.darkMode ? 'bg-rose-500 text-white' : 'bg-slate-100 text-slate-700'}">
+                ${state.darkMode ? 'Aktif' : 'Nonaktif'}
+              </button>
+            </div>
+
+            <div class="pt-2 border-t ${state.darkMode ? 'border-slate-700' : 'border-slate-100'}">
+              <label for="defaultReminderSelect" class="block text-xs font-bold mb-1">Pengingat Otomatis Default</label>
+              <select id="defaultReminderSelect" class="w-full px-3 py-2 rounded-xl border ${state.darkMode ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-200'} text-xs">
+                <option value="H-3" ${state.profile.defaultReminder === 'H-3' ? 'selected' : ''}>H-3 Sebelum Deadline</option>
+                <option value="H-1" ${state.profile.defaultReminder === 'H-1' ? 'selected' : ''}>H-1 Sebelum Deadline</option>
+                <option value="3J" ${state.profile.defaultReminder === '3J' ? 'selected' : ''}>3 Jam Sebelum Deadline</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="button" id="btnOpenResetModal" class="w-full py-3 rounded-2xl border border-rose-200 bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100 transition-colors">
+            Reset Data Simulasi
+          </button>
+        `;
+      }
+
+      function render() {
+        applyTheme();
+
+        // Update nav active styling
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const tab = btn.getAttribute('data-tab');
+          if (tab === state.activeTab) {
+            btn.classList.remove('text-slate-500', 'font-medium');
+            btn.classList.add('text-rose-600', 'font-semibold');
+          } else {
+            btn.classList.remove('text-rose-600', 'font-semibold');
+            btn.classList.add('text-slate-500', 'font-medium');
+          }
+        });
+
+        const main = document.getElementById('mainContent');
+        if (state.activeTab === 'beranda') main.innerHTML = renderBeranda();
+        else if (state.activeTab === 'matkul') main.innerHTML = renderMatkul();
+        else if (state.activeTab === 'status') main.innerHTML = renderStatus();
+        else if (state.activeTab === 'kalender') main.innerHTML = renderKalender();
+        else if (state.activeTab === 'pengaturan') main.innerHTML = renderPengaturan();
+
+        const hasUrgent = sortedActiveTasks().some(t => getCountdownText(t.date, t.time).urgent);
+        document.getElementById('reminderDot').classList.toggle('hidden', !hasUrgent);
+
+        if (window.lucide) window.lucide.createIcons();
+        bindDynamicEvents();
+      }
+
+      function openTaskModal(taskId = null) {
+        const modal = document.getElementById('taskModal');
+        const select = document.getElementById('taskCourseInput');
+        select.innerHTML = state.courses.map(c => `<option value="${c.id}">${c.name} (${c.code})</option>`).join('');
+        document.getElementById('taskFormError').classList.add('hidden');
+
+        if (taskId) {
+          const t = state.tasks.find(item => item.id === taskId);
+          document.getElementById('taskModalTitle').textContent = 'Edit Tugas';
+          document.getElementById('taskIdInput').value = t.id;
+          document.getElementById('taskTitleInput').value = t.title;
+          document.getElementById('taskCourseInput').value = t.courseId;
+          document.getElementById('taskDateInput').value = t.date;
+          document.getElementById('taskTimeInput').value = t.time;
+          document.getElementById('taskUrgencyInput').value = t.urgency;
+          document.getElementById('taskReminderInput').value = t.reminder;
+          document.getElementById('taskDescInput').value = t.desc || '';
+        } else {
+          document.getElementById('taskModalTitle').textContent = 'Tambah Tugas Baru';
+          document.getElementById('taskIdInput').value = '';
+          document.getElementById('taskTitleInput').value = '';
+          document.getElementById('taskDateInput').value = addDaysISO(1);
+          document.getElementById('taskTimeInput').value = '23:59';
+          document.getElementById('taskUrgencyInput').value = 'medium';
+          document.getElementById('taskReminderInput').value = state.profile.defaultReminder;
+          document.getElementById('taskDescInput').value = '';
+        }
+        modal.classList.remove('hidden');
+      }
+
+      function bindDynamicEvents() {
+        const searchInput = document.getElementById('searchTaskInput');
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            state.searchQuery = e.target.value;
+            render();
+            const el = document.getElementById('searchTaskInput');
+            if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+          });
+        }
+
+        const btnCourseModal = document.getElementById('btnOpenCourseModal');
+        if (btnCourseModal) {
+          btnCourseModal.addEventListener('click', () => {
+            document.getElementById('courseFormError').classList.add('hidden');
+            document.getElementById('courseNameInput').value = '';
+            document.getElementById('courseCodeInput').value = '';
+            document.getElementById('courseModal').classList.remove('hidden');
+          });
+        }
+
+        const btnDarkSetting = document.getElementById('btnToggleDarkSetting');
+        if (btnDarkSetting) {
+          btnDarkSetting.addEventListener('click', () => {
+            state.darkMode = !state.darkMode;
+            saveState();
+            render();
+          });
+        }
+
+        const defReminder = document.getElementById('defaultReminderSelect');
+        if (defReminder) {
+          defReminder.addEventListener('change', (e) => {
+            state.profile.defaultReminder = e.target.value;
+            saveState();
+            showToast('Pengingat default diperbarui');
+          });
+        }
+
+        const btnReset = document.getElementById('btnOpenResetModal');
+        if (btnReset) {
+          btnReset.addEventListener('click', () => {
+            document.getElementById('resetModal').classList.remove('hidden');
+          });
+        }
+      }
+
+      // Event delegation for mainContent
+      document.getElementById('mainContent').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+
+        if (action === 'cycle-status') {
+          const t = state.tasks.find(item => item.id === id);
+          if (t) {
+            t.status = STATUS_META[t.status].next;
+            saveState();
+            showToast(`Status diubah ke ${STATUS_META[t.status].label}`);
+            render();
+          }
+        } else if (action === 'edit-task') {
+          openTaskModal(id);
+        } else if (action === 'delete-task') {
+          state.tasks = state.tasks.filter(item => item.id !== id);
+          saveState();
+          showToast('Tugas dihapus');
+          render();
+        } else if (action === 'filter-course') {
+          state.selectedCourseFilter = id;
+          render();
+        } else if (action === 'filter-status') {
+          state.statusFilter = btn.getAttribute('data-status');
+          render();
+        } else if (action === 'go-tab') {
+          state.activeTab = btn.getAttribute('data-tab');
+          saveState();
+          render();
+        }
+      });
+
+      // Bottom Nav
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.getAttribute('data-tab');
+          saveState();
+          render();
+        });
+      });
+
+      // Header buttons
+      document.getElementById('btnCalendarView').addEventListener('click', () => {
+        state.activeTab = state.activeTab === 'kalender' ? 'beranda' : 'kalender';
+        saveState();
+        render();
+      });
+
+      document.getElementById('btnThemeToggle').addEventListener('click', () => {
+        state.darkMode = !state.darkMode;
+        saveState();
+        render();
+      });
+
+      document.getElementById('fabAddTask').addEventListener('click', () => openTaskModal(null));
+      document.getElementById('closeTaskModal').addEventListener('click', () => document.getElementById('taskModal').classList.add('hidden'));
+      document.getElementById('cancelTaskBtn').addEventListener('click', () => document.getElementById('taskModal').classList.add('hidden'));
+
+      document.getElementById('taskForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('taskTitleInput').value.trim();
+        const courseId = document.getElementById('taskCourseInput').value;
+        const date = document.getElementById('taskDateInput').value;
+        const time = document.getElementById('taskTimeInput').value || '23:59';
+        const urgency = document.getElementById('taskUrgencyInput').value;
+        const reminder = document.getElementById('taskReminderInput').value;
+        const desc = document.getElementById('taskDescInput').value.trim();
+        const errEl = document.getElementById('taskFormError');
+
+        if (!title || !date) {
+          errEl.textContent = 'Judul tugas dan tanggal deadline wajib diisi.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const existingId = document.getElementById('taskIdInput').value;
+        if (existingId) {
+          const idx = state.tasks.findIndex(t => t.id === existingId);
+          if (idx !== -1) {
+            state.tasks[idx] = Object.assign({}, state.tasks[idx], { title, courseId, date, time, urgency, reminder, desc });
+          }
+          showToast('Tugas berhasil diperbarui');
+        } else {
+          state.tasks.unshift({
+            id: 't_' + Date.now(),
+            courseId, title, desc, date, time, urgency, reminder, status: 'todo'
+          });
+          showToast('Tugas baru ditambahkan');
+        }
+
+        saveState();
+        document.getElementById('taskModal').classList.add('hidden');
+        render();
+      });
+
+      // Course Modal
+      document.getElementById('closeCourseModal').addEventListener('click', () => document.getElementById('courseModal').classList.add('hidden'));
+      document.getElementById('cancelCourseBtn').addEventListener('click', () => document.getElementById('courseModal').classList.add('hidden'));
+      document.getElementById('courseForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('courseNameInput').value.trim();
+        const code = document.getElementById('courseCodeInput').value.trim().toUpperCase() || name.slice(0, 4).toUpperCase();
+        const color = document.getElementById('courseColorInput').value;
+        const errEl = document.getElementById('courseFormError');
+
+        if (!name) {
+          errEl.textContent = 'Nama mata kuliah wajib diisi.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        state.courses.push({ id: 'c_' + Date.now(), name, code, color });
+        saveState();
+        document.getElementById('courseModal').classList.add('hidden');
+        showToast('Mata kuliah ditambahkan');
+        render();
+      });
+
+      // Reset Modal
+      document.getElementById('cancelResetBtn').addEventListener('click', () => document.getElementById('resetModal').classList.add('hidden'));
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        saveState();
+        document.getElementById('resetModal').classList.add('hidden');
+        showToast('Data simulasi dikembalikan ke awal');
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
